@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="SkyPulse weather results for {{ weather.city if weather else city_input }}." />
+    <title>{% if weather %}{{ weather.city }} – SkyPulse{% else %}Error – SkyPulse{% endif %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+
+<!-- data-condition used by JS to set body gradient -->
+
+<body class="result-page" id="app-body" data-condition="{{ weather.condition | lower if weather else 'default' }}">
+
+    <!-- Animated background blobs -->
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <!-- Dark / Light toggle -->
+    <button class="theme-toggle" id="themeToggle" title="Toggle dark/light mode" aria-label="Toggle theme">
+        <span class="theme-icon">☀️</span>
+    </button>
+
+    <!-- Sticky top nav / search bar -->
+    <header class="result-header">
+        <a href="/" class="back-btn" title="Back to home">← Back</a>
+        <form class="mini-search-form" action="/weather" method="POST" id="miniSearchForm">
+            <div class="search-wrapper">
+                <div class="mini-search-bar">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" name="city" id="miniCityInput" class="mini-search-input"
+                        placeholder="Search another city…" value="{{ city_input }}" autocomplete="off" required />
+                    <button type="submit" class="mini-search-btn">Go</button>
+                </div>
+                <ul class="suggestions-list hidden" id="suggestionsResult" role="listbox" aria-label="City suggestions">
+                </ul>
+            </div>
+        </form>
+        <span class="header-logo">🌦️ SkyPulse</span>
+    </header>
+
+    <main class="result-main">
+
+        {% if error %}
+        <!-- ── Error Card ── -->
+        <div class="error-card fade-in">
+            <div class="error-icon">⚠️</div>
+            <h2 class="error-title">Oops! Something went wrong.</h2>
+            <p class="error-msg">{{ error }}</p>
+            <a href="/" class="btn-primary">Try Again</a>
+        </div>
+
+        {% elif weather %}
+        <!-- ── Main Weather Card ── -->
+        <div class="weather-card fade-in" id="weatherCard">
+
+            <!-- Location & time -->
+            <div class="card-header">
+                <div>
+                    <h2 class="city-name">{{ weather.city }}, {{ weather.country }}</h2>
+                    <p class="card-datetime">{{ current_datetime }}</p>
+                </div>
+                <div class="weather-icon-wrap">
+                    <img src="https://openweathermap.org/img/wn/{{ weather.icon }}@2x.png"
+                        alt="{{ weather.description }}" class="weather-icon-img" />
+                </div>
+            </div>
+
+            <!-- Temp & condition -->
+            <div class="temp-row">
+                <span class="big-temp">{{ weather.temp }}°</span>
+                <div class="temp-details">
+                    <span class="condition-badge" id="conditionBadge">{{ weather.description }}</span>
+                    <span class="feels-like">Feels like {{ weather.feels_like }}°C</span>
+                </div>
+            </div>
+
+            <!-- Stats grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-icon">💧</span>
+                    <span class="stat-value">{{ weather.humidity }}%</span>
+                    <span class="stat-label">Humidity</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon">💨</span>
+                    <span class="stat-value">{{ weather.wind_speed }} km/h</span>
+                    <span class="stat-label">Wind Speed</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon">🌡️</span>
+                    <span class="stat-value">{{ weather.pressure }} hPa</span>
+                    <span class="stat-label">Pressure</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon">👁️</span>
+                    <span class="stat-value">{{ weather.visibility }} km</span>
+                    <span class="stat-label">Visibility</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon">🌅</span>
+                    <span class="stat-value">{{ weather.sunrise }}</span>
+                    <span class="stat-label">Sunrise</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon">🌇</span>
+                    <span class="stat-value">{{ weather.sunset }}</span>
+                    <span class="stat-label">Sunset</span>
+                </div>
+            </div>
+        </div><!-- /.weather-card -->
+
+        {% if forecast %}
+        <!-- ── 5-Day Forecast ── -->
+        <section class="forecast-section fade-in-delay">
+            <h3 class="section-title">5-Day Forecast</h3>
+            <div class="forecast-grid">
+                {% for day in forecast %}
+                <div class="forecast-card">
+                    <p class="forecast-date">{{ day.date }}</p>
+                    <img src="https://openweathermap.org/img/wn/{{ day.icon }}@2x.png" alt="{{ day.description }}"
+                        class="forecast-icon" />
+                    <p class="forecast-desc">{{ day.description }}</p>
+                    <div class="forecast-temps">
+                        <span class="f-max">{{ day.max_temp }}°</span>
+                        <span class="f-min">{{ day.min_temp }}°</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        {% endif %}
+    </main>
+
+    <!-- Loading overlay (shown during form submit) -->
+    <div class="geo-overlay hidden" id="loadingOverlay">
+        <div class="geo-spinner">
+            <div class="spin-ring"></div>
+            <p>Fetching weather…</p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>
